@@ -1,9 +1,10 @@
 # Sphere Bun Layout
 
 `sphere-bun-layout` is the Sphere project template for applications that use
-Bun instead of Ent. It keeps the same Proto-first HTTP, Wire, Swagger, Docker,
-and Makefile contracts as the other official layouts while limiting the example
-domain to a minimal JWT-verified admin CRUD demo.
+Bun instead of Ent. It keeps the same Proto-first HTTP, Silk (a lightweight
+alternative to Wire), Swagger, Docker, and Makefile contracts as the other
+official layouts while limiting the example domain to a minimal JWT-verified
+admin CRUD demo.
 
 ## Capabilities
 
@@ -13,7 +14,8 @@ domain to a minimal JWT-verified admin CRUD demo.
 - JWT-verified admin CRUD demo (checks signed JWTs only: no login endpoint,
   token issuance, or role checks—add those or see `sphere-layout` before
   production use).
-- Wire dependency injection and Swagger/OpenAPI generation.
+- [Silk](https://github.com/wireinject/silk) (a lightweight drop-in alternative
+  to Wire) dependency injection and Swagger/OpenAPI generation.
 - Docker and multi-architecture build targets.
 
 ## Workflow
@@ -36,7 +38,7 @@ system.
 - `internal/service/**` contains handler implementations.
 - `internal/biz/**` contains initialization and business tasks.
 - `internal/pkg/database` owns Bun connection setup.
-- `cmd/app` composes the application through Wire.
+- `cmd/app` composes the application through Silk (Wire-compatible DI).
 
 Read `.sphere/layout.json` and `AGENTS.md` before extending or synchronizing the
 layout. Unclassified paths are project-owned by default.
@@ -44,7 +46,8 @@ layout. Unclassified paths are project-owned by default.
 ## Generator Versions and Codegen Baseline
 
 `codegen.versions` pins every tool `make install` installs: the go-sphere
-protoc plugins, Buf, protoc-gen-go, Swag, Wire, golangci-lint, and sphere-cli.
+protoc plugins, Buf, protoc-gen-go, Swag, Silk (a lightweight alternative to
+Wire), golangci-lint, and sphere-cli.
 Change versions only there; the Makefile and the codegen scripts both read it.
 
 Generated `api/**` is not committed, so `codegen.sha256` records the SHA-256
@@ -94,6 +97,14 @@ disables the limit.
   the ID that appears in the logs.
 
 ## Upgrade Notes
+
+Dependency injection migration:
+
+- Replaced `github.com/google/wire` with [Silk](https://github.com/wireinject/silk)
+  (a lightweight drop-in alternative to Wire): provider sets import
+  `wire "github.com/wireinject/silk"`, `codegen.versions` pins `SILK_VERSION`,
+  and `make gen/wire` runs `silk gen`. Existing `wire.go` / `wire_gen.go` files
+  and `make gen/wire` stay intact.
 
 Changes in the sphere v0.0.7 sync:
 

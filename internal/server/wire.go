@@ -2,7 +2,7 @@ package server
 
 import (
 	"github.com/go-sphere/sphere-bun-layout/internal/server/api"
-	"github.com/google/wire"
+	wire "github.com/wireinject/silk"
 )
 
 var ProviderSet = wire.NewSet(

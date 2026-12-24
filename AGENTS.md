@@ -3,7 +3,8 @@
 ## Layout Profile
 
 This layout uses Protobuf/Buf, generated HTTP handlers on stdx (net/http), Bun,
-Wire, Swagger, and SQLite. It demonstrates a minimal JWT-verified admin CRUD
+Silk (a lightweight alternative to Wire), Swagger, and SQLite. It demonstrates a
+minimal JWT-verified admin CRUD
 API: it only validates signed JWTs and has no login endpoint, token issuance,
 or role checks—add those (or see `sphere-layout`'s dash server) before
 production use. It does not include the dashboard, Ent, Telegram, WeChat, or
@@ -29,7 +30,7 @@ protocol, including legacy-project adoption and conflict handling.
 
 ## Workflow
 
-- `make gen/all` regenerates Proto, Swagger, and Wire outputs.
+- `make gen/all` regenerates Proto, Swagger, and Silk (`wire_gen.go`) outputs.
 - `make test` runs Go tests.
 - `make lint` checks Go and Buf without rewriting files.
 - `make check` verifies dependencies, formatting, lint, and tests.
