@@ -1,5 +1,5 @@
 # module github.com/go-sphere/sphere-bun-layout
-6d02e7294bc4ff40f3ca42884bccd0fa571991901319d45ca2e352434531ca0e  api/api/v1/admin.errors.pb.go
+930134c2e3dcaf24750a2a1b881a07ffe27230ebb2432184e655eb79a7ad7cfb  api/api/v1/admin.errors.pb.go
 0b0cd9a2077e792f88b87b15a17472edbf48804a818d459e83ec43f79805967e  api/api/v1/admin.pb.go
-9af88bb9790eb4be26bff3b89b6fd30bc0495cbad8cdfe2acfea136d4e215504  api/api/v1/admin.sphere.pb.go
+9c5503561a2069f3c655b85054ac630f2bbdce737cef16e74969c50edeb85b9f  api/api/v1/admin.sphere.pb.go
 ff24ff86c011d5dd4791d8e63fda393b13a21c3b41eedc8b15e8ceb33bc84d10  api/bunpb/bunpb.pb.go
