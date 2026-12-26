@@ -6,7 +6,7 @@ Sphere layouts are executable examples and project starters, not application
 frameworks. They must remain easy to understand, regenerate, and update after
 a generated project accumulates business code.
 
-The standard, Bun, simple, and Telegram layouts share this contract while
+The standard, ORM, simple, and Telegram layouts share this contract while
 exposing different capabilities. Optional capabilities do not require empty
 placeholder directories.
 
@@ -21,11 +21,11 @@ placeholder directories.
 - `internal/pkg`: project-local adapters and infrastructure.
 - `cmd/app`: application assembly; Silk (`wire_gen.go`, Wire-compatible DI) output is generated.
 - `cmd/tools`: project-local generation or documentation tools.
-- `swagger/**`, Bun models, mapping helpers, and Silk (`wire_gen.go`) output: generated code.
+- `internal/pkg/database/db/**`, `swagger/**`, and Silk (`wire_gen.go`) output: generated code.
 
 Proto is the API source of truth. Constructor or provider changes must be
-followed by Silk generation (`make gen/wire`). Bun model changes must be followed by Proto,
-mapping, and documentation generation. Make targets are the public development
+followed by Silk generation (`make gen/wire`). Table message changes must be followed by Proto
+and documentation generation. Make targets are the public development
 workflow and must not silently point at missing scripts.
 
 ## Ownership Model
@@ -55,10 +55,10 @@ versioned go-sphere library; it should not be copied into every layout.
 ```json
 {
   "schema_version": 1,
-  "name": "bun",
-  "repository": "https://github.com/go-sphere/sphere-bun-layout.git",
+  "name": "orm",
+  "repository": "https://github.com/go-sphere/sphere-orm-layout.git",
   "ref": "master",
-  "upstream_module": "github.com/go-sphere/sphere-bun-layout",
+  "upstream_module": "github.com/go-sphere/sphere-orm-layout",
   "base_revision": "full-git-commit-sha"
 }
 ```

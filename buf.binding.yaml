@@ -3,7 +3,9 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/go-sphere/sphere-bun-layout/api
+      value: github.com/go-sphere/sphere-orm-layout/api
+inputs:
+  - directory: proto
 plugins:
   - local: protoc-gen-sphere-binding
     out: api

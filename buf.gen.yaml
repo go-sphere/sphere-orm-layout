@@ -10,9 +10,13 @@ managed:
       module: buf.build/go-sphere/errors
     - file_option: go_package_prefix
       module: buf.build/go-sphere/binding
+    - file_option: go_package_prefix
+      module: buf.build/go-sphere/protent
   override:
     - file_option: go_package_prefix
-      value: github.com/go-sphere/sphere-bun-layout/api
+      value: github.com/go-sphere/sphere-orm-layout/api
+inputs:
+  - directory: proto
 plugins:
   - local: protoc-gen-go
     out: api
@@ -25,3 +29,13 @@ plugins:
     opt:
       - paths=source_relative
       - swagger_auth_header=// @Security ApiKeyAuth
+      # The wrappers clear sensitive columns from every response.
+      - server_handler_func=github.com/go-sphere/sphere-orm-layout/internal/pkg/respond;WithJson
+      - stream_handler_func=github.com/go-sphere/sphere-orm-layout/internal/pkg/respond;WithSSE
+  # Runs at the version of github.com/go-sphere/protent in go.mod, so the generated
+  # code always matches the runtime.
+  - local: ["go", "tool", "protoc-gen-protent"]
+    out: internal/pkg/database/db
+    strategy: all
+    opt:
+      - import_path=github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db

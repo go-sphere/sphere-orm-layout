@@ -3,17 +3,16 @@ package task
 import (
 	"context"
 
-	"github.com/go-sphere/sphere-bun-layout/api/bunpb"
-	"github.com/uptrace/bun"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db"
 )
 
 type DbInit struct {
-	db *bun.DB
+	db *db.Client
 }
 
-func NewDbInit(db *bun.DB) *DbInit {
+func NewDbInit(client *db.Client) *DbInit {
 	return &DbInit{
-		db: db,
+		db: client,
 	}
 }
 
@@ -21,12 +20,10 @@ func (d DbInit) Identifier() string {
 	return "dbinit"
 }
 
+// Start brings the database to the schema in proto/dbpb. It adds and changes
+// columns and indexes, and drops nothing.
 func (d DbInit) Start(ctx context.Context) error {
-	_, err := d.db.NewCreateTable().IfNotExists().Model(&bunpb.Admin{}).Exec(ctx)
-	if err != nil {
-		return err
-	}
-	return nil
+	return d.db.Migrate(ctx)
 }
 
 func (d DbInit) Stop(ctx context.Context) error {

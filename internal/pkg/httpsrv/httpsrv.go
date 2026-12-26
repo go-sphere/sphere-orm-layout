@@ -7,6 +7,7 @@ import (
 
 	"buf.build/go/protovalidate"
 	"github.com/go-sphere/httpx"
+	"github.com/go-sphere/protent"
 	"github.com/go-sphere/sphere/log"
 	"github.com/go-sphere/sphere/server/httpz"
 	"github.com/go-sphere/sphere/server/middleware/cors"
@@ -26,6 +27,13 @@ func init() {
 		}
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			return 0, http.StatusRequestEntityTooLarge, http.StatusText(http.StatusRequestEntityTooLarge)
+		}
+		// The messages name tables and columns, so they stay in the log.
+		if protent.IsNotFound(err) {
+			return 0, http.StatusNotFound, http.StatusText(http.StatusNotFound)
+		}
+		if protent.IsConstraintError(err) || protent.IsValidationError(err) {
+			return 0, http.StatusBadRequest, http.StatusText(http.StatusBadRequest)
 		}
 		// httpz.ParseError, not httpx.ParseError: it also classifies the
 		// storage sentinels (ErrNotFound, ErrDestExists, ErrFileNameInvalid),

@@ -9,30 +9,24 @@ import (
 	"testing"
 
 	"github.com/go-sphere/httpx"
-	apiv1 "github.com/go-sphere/sphere-bun-layout/api/api/v1"
-	"github.com/go-sphere/sphere-bun-layout/api/bunpb"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/database"
+	apiv1 "github.com/go-sphere/sphere-orm-layout/api/api/v1"
+	"github.com/go-sphere/sphere-orm-layout/api/dbpb"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db"
 	"github.com/go-sphere/sphere/utils/secure"
-	"github.com/uptrace/bun"
 )
 
-func newTestDB(t *testing.T) *bun.DB {
+func newTestDB(t *testing.T) *db.Client {
 	t.Helper()
-	sqlDB, err := database.NewDbConnection(database.Config{Location: "file::memory:"})
+	client, err := database.NewDatabase(database.Config{Location: filepath.Join(t.TempDir(), "test.sqlite3")})
 	if err != nil {
 		t.Fatalf("open database: %v", err)
 	}
-	// One connection: every new connection to :memory: is a fresh database.
-	sqlDB.SetMaxOpenConns(1)
-	db, err := database.NewDatabase(sqlDB)
-	if err != nil {
-		t.Fatalf("wrap database: %v", err)
+	t.Cleanup(func() { _ = client.Close() })
+	if err := client.Migrate(t.Context()); err != nil {
+		t.Fatalf("migrate: %v", err)
 	}
-	t.Cleanup(func() { _ = db.Close() })
-	if _, err := db.NewCreateTable().Model((*bunpb.Admin)(nil)).Exec(t.Context()); err != nil {
-		t.Fatalf("create admin table: %v", err)
-	}
-	return db
+	return client
 }
 
 func TestGetAdminMissingIsNotFound(t *testing.T) {
@@ -47,17 +41,17 @@ func TestGetAdminMissingIsNotFound(t *testing.T) {
 
 func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 	ctx := t.Context()
-	db := newTestDB(t)
-	svc := NewService(db)
+	client := newTestDB(t)
+	svc := NewService(client)
 
 	for _, tc := range []struct {
 		name string
 		req  *apiv1.CreateAdminRequest
 	}{
 		{name: "nil admin", req: &apiv1.CreateAdminRequest{}},
-		{name: "empty name", req: &apiv1.CreateAdminRequest{Admin: &bunpb.Admin{Name: "   ", Password: "ValidPassword#1"}}},
-		{name: "short password", req: &apiv1.CreateAdminRequest{Admin: &bunpb.Admin{Name: "alice", Password: "short"}}},
-		{name: "over 72 byte password", req: &apiv1.CreateAdminRequest{Admin: &bunpb.Admin{Name: "alice", Password: strings.Repeat("a", 73)}}},
+		{name: "empty name", req: &apiv1.CreateAdminRequest{Admin: &dbpb.Admin{Name: "   ", Password: "ValidPassword#1"}}},
+		{name: "short password", req: &apiv1.CreateAdminRequest{Admin: &dbpb.Admin{Name: "alice", Password: "short"}}},
+		{name: "over 72 byte password", req: &apiv1.CreateAdminRequest{Admin: &dbpb.Admin{Name: "alice", Password: strings.Repeat("a", 73)}}},
 	} {
 		_, err := svc.CreateAdmin(ctx, tc.req)
 		if _, status, _ := httpx.ParseError(err); status != http.StatusBadRequest {
@@ -66,7 +60,7 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 	}
 
 	created, err := svc.CreateAdmin(ctx, &apiv1.CreateAdminRequest{
-		Admin: &bunpb.Admin{
+		Admin: &dbpb.Admin{
 			Name:     " alice ",
 			Email:    "alice@example.com",
 			Role:     "viewer",
@@ -85,10 +79,10 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 		req  *apiv1.UpdateAdminRequest
 	}{
 		{name: "nil admin", req: &apiv1.UpdateAdminRequest{}},
-		{name: "zero id", req: &apiv1.UpdateAdminRequest{Admin: &bunpb.Admin{Id: 0, Name: "alice"}}},
-		{name: "empty name", req: &apiv1.UpdateAdminRequest{Admin: &bunpb.Admin{Id: created.Admin.Id, Name: "  "}}},
-		{name: "short password", req: &apiv1.UpdateAdminRequest{Admin: &bunpb.Admin{Id: created.Admin.Id, Name: "alice", Password: "short"}}},
-		{name: "over 72 byte password", req: &apiv1.UpdateAdminRequest{Admin: &bunpb.Admin{Id: created.Admin.Id, Name: "alice", Password: strings.Repeat("a", 73)}}},
+		{name: "zero id", req: &apiv1.UpdateAdminRequest{Admin: &dbpb.Admin{Id: 0, Name: "alice"}}},
+		{name: "empty name", req: &apiv1.UpdateAdminRequest{Admin: &dbpb.Admin{Id: created.Admin.Id, Name: "  "}}},
+		{name: "short password", req: &apiv1.UpdateAdminRequest{Admin: &dbpb.Admin{Id: created.Admin.Id, Name: "alice", Password: "short"}}},
+		{name: "over 72 byte password", req: &apiv1.UpdateAdminRequest{Admin: &dbpb.Admin{Id: created.Admin.Id, Name: "alice", Password: strings.Repeat("a", 73)}}},
 	} {
 		_, err := svc.UpdateAdmin(ctx, tc.req)
 		if _, status, _ := httpx.ParseError(err); status != http.StatusBadRequest {
@@ -97,7 +91,7 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 	}
 
 	updated, err := svc.UpdateAdmin(ctx, &apiv1.UpdateAdminRequest{
-		Admin: &bunpb.Admin{
+		Admin: &dbpb.Admin{
 			Id:       created.Admin.Id,
 			Name:     "alice-updated",
 			Email:    "alice2@example.com",
@@ -112,8 +106,8 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 		t.Fatalf("unexpected updated admin: %+v", updated.Admin)
 	}
 
-	persisted := &bunpb.Admin{Id: created.Admin.Id}
-	if err := db.NewSelect().Model(persisted).WherePK().Scan(ctx); err != nil {
+	persisted, err := client.Admin.Get(ctx, created.Admin.Id)
+	if err != nil {
 		t.Fatalf("reload updated admin: %v", err)
 	}
 	if !secure.IsPasswordMatch("NewPassword#2", persisted.Password) {
@@ -122,11 +116,12 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 
 	// Empty password on update keeps the existing hash.
 	if _, err := svc.UpdateAdmin(ctx, &apiv1.UpdateAdminRequest{
-		Admin: &bunpb.Admin{Id: created.Admin.Id, Name: "alice-keep", Email: "alice2@example.com", Role: "editor"},
+		Admin: &dbpb.Admin{Id: created.Admin.Id, Name: "alice-keep", Email: "alice2@example.com", Role: "editor"},
 	}); err != nil {
 		t.Fatalf("UpdateAdmin(empty password) error = %v", err)
 	}
-	if err := db.NewSelect().Model(persisted).WherePK().Scan(ctx); err != nil {
+	persisted, err = client.Admin.Get(ctx, created.Admin.Id)
+	if err != nil {
 		t.Fatalf("reload admin: %v", err)
 	}
 	if persisted.Role != "editor" || !secure.IsPasswordMatch("NewPassword#2", persisted.Password) {
@@ -150,13 +145,13 @@ func TestAdminServiceCRUDValidationAndPagination(t *testing.T) {
 	}
 }
 
-func TestNewDbConnectionCreatesSQLiteDir(t *testing.T) {
+func TestNewDatabaseCreatesSQLiteDir(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "nested", "db")
-	sqlDB, err := database.NewDbConnection(database.Config{Location: filepath.Join(dir, "app.sqlite3")})
+	client, err := database.NewDatabase(database.Config{Location: filepath.Join(dir, "app.sqlite3")})
 	if err != nil {
-		t.Fatalf("NewDbConnection() error = %v", err)
+		t.Fatalf("NewDatabase() error = %v", err)
 	}
-	t.Cleanup(func() { _ = sqlDB.Close() })
+	t.Cleanup(func() { _ = client.Close() })
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 		t.Fatalf("expected dir %s to be created, err=%v", dir, err)
 	}

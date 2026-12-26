@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/internal/biz/task"
-	"github.com/go-sphere/sphere-bun-layout/internal/server/api"
+	"github.com/go-sphere/sphere-orm-layout/internal/biz/task"
+	"github.com/go-sphere/sphere-orm-layout/internal/server/api"
 	"github.com/go-sphere/sphere/core/boot"
 	coretask "github.com/go-sphere/sphere/core/task"
 )

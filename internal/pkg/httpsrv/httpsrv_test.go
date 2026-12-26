@@ -10,8 +10,9 @@ import (
 	"testing"
 
 	"github.com/go-sphere/httpx"
-	apiv1 "github.com/go-sphere/sphere-bun-layout/api/api/v1"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/httpsrv"
+	"github.com/go-sphere/protent"
+	apiv1 "github.com/go-sphere/sphere-orm-layout/api/api/v1"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/httpsrv"
 	"github.com/go-sphere/sphere/log"
 	"github.com/go-sphere/sphere/log/logbuffer"
 	"github.com/go-sphere/sphere/server/httpz"
@@ -73,6 +74,44 @@ func TestBodyCapErrorRendersRequestEntityTooLarge(t *testing.T) {
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusRequestEntityTooLarge)
+	}
+}
+
+func TestDatabaseErrorsRenderTheirStatus(t *testing.T) {
+	for _, tt := range []struct {
+		err        error
+		wantStatus int
+	}{
+		{&protent.NotFoundError{}, http.StatusNotFound},
+		{&protent.ConstraintError{}, http.StatusBadRequest},
+		{&protent.ValidationError{}, http.StatusBadRequest},
+		{&protent.NotSingularError{}, http.StatusInternalServerError},
+	} {
+		t.Run(fmt.Sprintf("%T", tt.err), func(t *testing.T) {
+			engine := httpsrv.NewServer("test", "127.0.0.1:0", httpsrv.Options{})
+			engine.Group("/").GET("/", httpz.WithJson(func(httpx.Context) (string, error) {
+				return "", fmt.Errorf("load admin: %w", tt.err)
+			}))
+			requester, ok := httpx.AsTestRequester(engine)
+			if !ok {
+				t.Fatal("engine does not support in-process requests")
+			}
+			response, err := requester.Do(httptest.NewRequest(http.MethodGet, "/", nil))
+			if err != nil {
+				t.Fatalf("request: %v", err)
+			}
+			defer func() { _ = response.Body.Close() }()
+			if response.StatusCode != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", response.StatusCode, tt.wantStatus)
+			}
+			var body httpz.ErrorResponse
+			if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
+				t.Fatalf("decode body: %v", err)
+			}
+			if want := http.StatusText(tt.wantStatus); body.Message != want {
+				t.Errorf("message = %q, want %q", body.Message, want)
+			}
+		})
 	}
 }
 

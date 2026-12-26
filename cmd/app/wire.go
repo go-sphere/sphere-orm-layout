@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/internal"
-	"github.com/go-sphere/sphere-bun-layout/internal/config"
+	"github.com/go-sphere/sphere-orm-layout/internal"
+	"github.com/go-sphere/sphere-orm-layout/internal/config"
 	"github.com/go-sphere/sphere/core/boot"
 	wire "github.com/wireinject/silk"
 )

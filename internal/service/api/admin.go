@@ -2,184 +2,130 @@ package api
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"strings"
 
 	"github.com/go-sphere/httpx"
-	apiv1 "github.com/go-sphere/sphere-bun-layout/api/api/v1"
-	"github.com/go-sphere/sphere-bun-layout/api/bunpb"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/conv"
+	"github.com/go-sphere/protent"
+	apiv1 "github.com/go-sphere/sphere-orm-layout/api/api/v1"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/conv"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db/admin"
 	"github.com/go-sphere/sphere/utils/secure"
-	"google.golang.org/protobuf/proto"
 )
 
 var _ apiv1.AdminServiceHTTPServer = (*Service)(nil)
 
-func stripPassword(admin *bunpb.Admin) *bunpb.Admin {
-	if admin == nil {
-		return nil
+// adminError gives a missing row the error code of this API.
+func adminError(err error) error {
+	if protent.IsNotFound(err) {
+		return apiv1.AdminError_ADMIN_ERROR_NOT_FOUND
 	}
-	out := proto.Clone(admin).(*bunpb.Admin)
-	out.Password = ""
-	return out
+	return err
+}
+
+func hashPassword(password string) (string, error) {
+	if len(password) < 8 || len(password) > 72 {
+		return "", httpx.NewBadRequestError("password must be between 8 and 72 bytes")
+	}
+	return secure.CryptPassword(password)
 }
 
 func (s *Service) CreateAdmin(ctx context.Context, request *apiv1.CreateAdminRequest) (*apiv1.CreateAdminResponse, error) {
-	admin := request.GetAdmin()
-	if admin == nil {
+	if request.GetAdmin() == nil {
 		return nil, httpx.NewBadRequestError("admin is required")
 	}
-	name := strings.TrimSpace(admin.Name)
+	name := strings.TrimSpace(request.Admin.Name)
 	if name == "" {
 		return nil, httpx.NewBadRequestError("name is required")
 	}
-	if len(admin.Password) < 8 || len(admin.Password) > 72 {
-		return nil, httpx.NewBadRequestError("password must be between 8 and 72 bytes")
-	}
-	hashed, err := secure.CryptPassword(admin.Password)
+	hashed, err := hashPassword(request.Admin.Password)
 	if err != nil {
 		return nil, err
 	}
-	toInsert := proto.Clone(admin).(*bunpb.Admin)
-	toInsert.Id = 0
-	toInsert.Name = name
-	toInsert.Password = hashed
-	if _, err := s.db.NewInsert().
-		Model(toInsert).
-		Returning("id").
-		Exec(ctx); err != nil {
+	// SetAdmin never copies the id: the database assigns it.
+	created, err := s.db.Admin.Create().
+		SetAdmin(request.Admin).
+		SetName(name).
+		SetPassword(hashed).
+		Save(ctx)
+	if err != nil {
 		return nil, err
 	}
 	return &apiv1.CreateAdminResponse{
-		Admin: stripPassword(toInsert),
+		Admin: admin.Redact(created),
 	}, nil
 }
 
 func (s *Service) DeleteAdmin(ctx context.Context, request *apiv1.DeleteAdminRequest) (*apiv1.DeleteAdminResponse, error) {
-	exec, err := s.db.NewDelete().
-		Model(&bunpb.Admin{Id: request.Id}).
-		WherePK().
-		Exec(ctx)
-	if err != nil {
-		return nil, err
-	}
-	count, err := exec.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if count == 0 {
-		return nil, apiv1.AdminError_ADMIN_ERROR_NOT_FOUND
+	if err := s.db.Admin.DeleteOneID(request.Id).Exec(ctx); err != nil {
+		return nil, adminError(err)
 	}
 	return &apiv1.DeleteAdminResponse{}, nil
 }
 
 func (s *Service) GetAdmin(ctx context.Context, request *apiv1.GetAdminRequest) (*apiv1.GetAdminResponse, error) {
-	admin := &bunpb.Admin{Id: request.Id}
-	if err := s.db.NewSelect().
-		Model(admin).
-		WherePK().
-		Scan(ctx); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, apiv1.AdminError_ADMIN_ERROR_NOT_FOUND
-		}
-		return nil, err
+	found, err := s.db.Admin.Get(ctx, request.Id)
+	if err != nil {
+		return nil, adminError(err)
 	}
-	admin.Password = ""
 	return &apiv1.GetAdminResponse{
-		Admin: admin,
+		Admin: admin.Redact(found),
 	}, nil
 }
 
 func (s *Service) ListAdmins(ctx context.Context, request *apiv1.ListAdminsRequest) (*apiv1.ListAdminsResponse, error) {
-	var admins []*bunpb.Admin
-	query := s.db.NewSelect().Model(&admins)
-
+	query := s.db.Admin.Query()
 	count, err := query.Count(ctx)
 	if err != nil {
 		return nil, err
 	}
 	page, size := conv.Page(count, int(request.PageSize))
-	if request.Page < 0 || request.Page >= int64(page) {
-		return &apiv1.ListAdminsResponse{
-			Admins:    []*bunpb.Admin{},
-			TotalSize: int64(count),
-			TotalPage: int64(page),
-		}, nil
+	response := &apiv1.ListAdminsResponse{
+		TotalSize: int64(count),
+		TotalPage: int64(page),
 	}
-	err = query.
-		OrderExpr("id ASC").
+	if request.Page < 0 || request.Page >= int64(page) {
+		return response, nil
+	}
+	admins, err := query.
+		Order(admin.ById()).
 		Limit(size).
 		Offset(int(request.Page) * size).
-		Scan(ctx)
+		All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, a := range admins {
-		if a != nil {
-			a.Password = ""
-		}
-	}
-	return &apiv1.ListAdminsResponse{
-		Admins:    admins,
-		TotalSize: int64(count),
-		TotalPage: int64(page),
-	}, nil
+	response.Admins = conv.Map(admins, admin.Redact)
+	return response, nil
 }
 
 func (s *Service) UpdateAdmin(ctx context.Context, request *apiv1.UpdateAdminRequest) (*apiv1.UpdateAdminResponse, error) {
-	admin := request.GetAdmin()
-	if admin == nil {
+	if request.GetAdmin() == nil {
 		return nil, httpx.NewBadRequestError("admin is required")
 	}
-	if admin.Id <= 0 {
+	if request.Admin.Id <= 0 {
 		return nil, httpx.NewBadRequestError("id must be positive")
 	}
-	name := strings.TrimSpace(admin.Name)
+	name := strings.TrimSpace(request.Admin.Name)
 	if name == "" {
 		return nil, httpx.NewBadRequestError("name is required")
 	}
-	toUpdate := proto.Clone(admin).(*bunpb.Admin)
-	toUpdate.Name = name
-	cols := []string{"name", "email", "role"}
-	if admin.Password != "" {
-		if len(admin.Password) < 8 || len(admin.Password) > 72 {
-			return nil, httpx.NewBadRequestError("password must be between 8 and 72 bytes")
-		}
-		hashed, err := secure.CryptPassword(admin.Password)
+	// SetAdmin skips an empty sensitive field, so without a new password the
+	// stored one stays.
+	update := s.db.Admin.UpdateOneID(request.Admin.Id).
+		SetAdmin(request.Admin).
+		SetName(name)
+	if request.Admin.Password != "" {
+		hashed, err := hashPassword(request.Admin.Password)
 		if err != nil {
 			return nil, err
 		}
-		toUpdate.Password = hashed
-		cols = append(cols, "password")
+		update.SetPassword(hashed)
 	}
-	exec, err := s.db.NewUpdate().
-		Model(toUpdate).
-		Column(cols...).
-		WherePK().
-		Exec(ctx)
+	updated, err := update.Save(ctx)
 	if err != nil {
-		return nil, err
+		return nil, adminError(err)
 	}
-	count, err := exec.RowsAffected()
-	if err != nil {
-		return nil, err
-	}
-	if count == 0 {
-		return nil, apiv1.AdminError_ADMIN_ERROR_NOT_FOUND
-	}
-	updated := &bunpb.Admin{Id: toUpdate.Id}
-	if err := s.db.NewSelect().
-		Model(updated).
-		WherePK().
-		Scan(ctx); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, apiv1.AdminError_ADMIN_ERROR_NOT_FOUND
-		}
-		return nil, err
-	}
-	updated.Password = ""
 	return &apiv1.UpdateAdminResponse{
-		Admin: updated,
+		Admin: admin.Redact(updated),
 	}, nil
 }

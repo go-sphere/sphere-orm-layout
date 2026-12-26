@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package dbpb;
+
+import "sphere/protent/protent.proto";
+
+message Admin {
+  option (sphere.protent.table) = {};
+
+  int64 id = 1;
+  string name = 2 [(sphere.protent.column) = {required: true}];
+  string email = 3;
+  string role = 4;
+  string password = 5 [(sphere.protent.column) = {
+    sensitive: true
+    required: true
+  }];
+}

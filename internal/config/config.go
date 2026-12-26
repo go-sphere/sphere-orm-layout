@@ -6,9 +6,9 @@ import (
 	"github.com/go-sphere/confstore"
 	"github.com/go-sphere/confstore/codec"
 	"github.com/go-sphere/confstore/provider/file"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/database"
-	"github.com/go-sphere/sphere-bun-layout/internal/server/api"
-	"github.com/go-sphere/sphere-bun-layout/internal/server/docs"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database"
+	"github.com/go-sphere/sphere-orm-layout/internal/server/api"
+	"github.com/go-sphere/sphere-orm-layout/internal/server/docs"
 	"github.com/go-sphere/sphere/log/zapx"
 	"github.com/go-sphere/sphere/utils/secure"
 )

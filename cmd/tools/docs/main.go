@@ -8,8 +8,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/go-sphere/sphere-bun-layout/internal/config"
-	"github.com/go-sphere/sphere-bun-layout/internal/server/docs"
+	"github.com/go-sphere/sphere-orm-layout/internal/config"
+	"github.com/go-sphere/sphere-orm-layout/internal/server/docs"
 	"github.com/go-sphere/sphere/core/boot"
 )
 

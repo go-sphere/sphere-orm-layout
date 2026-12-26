@@ -1,7 +1,7 @@
 package server
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/internal/server/api"
+	"github.com/go-sphere/sphere-orm-layout/internal/server/api"
 	wire "github.com/wireinject/silk"
 )
 

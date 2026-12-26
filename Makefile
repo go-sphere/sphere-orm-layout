@@ -66,6 +66,7 @@ build/all: $(addprefix build/,$(BUILD_PLATFORMS)) ## Build for all supported pla
 # ---------- Generate Tools ----------
 clean: ## Clean gen code and build files
 	rm -rf ./api/*
+	rm -rf ./internal/pkg/database/db
 	rm -rf ./build/*
 	rm -rf ./swagger/*
 

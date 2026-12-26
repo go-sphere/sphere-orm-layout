@@ -1,16 +1,19 @@
-# Sphere Bun Layout
+# Sphere ORM Layout
 
-`sphere-bun-layout` is the Sphere project template for applications that use
-Bun instead of Ent. It keeps the same Proto-first HTTP, Silk (a lightweight
-alternative to Wire), Swagger, Docker, and Makefile contracts as the other
-official layouts while limiting the example domain to a minimal JWT-verified
-admin CRUD demo.
+`sphere-orm-layout` is the Sphere project template for applications whose
+database tables are written in proto3, with
+[protent](https://github.com/go-sphere/protent) instead of Ent. A query returns the
+message the API uses, so there is no second model and no conversion code. It
+keeps the same Proto-first HTTP, Silk (a lightweight alternative to Wire),
+Swagger, Docker, and Makefile contracts as the other official layouts while
+limiting the example domain to a minimal JWT-verified admin CRUD demo.
 
 ## Capabilities
 
 - Protobuf and Buf API contracts with generated HTTP handlers on the stdx
   (net/http) engine.
-- Bun models and SQLite through `sqliteshim`.
+- Tables, client, and migration generated from `proto/dbpb`, on SQLite.
+- Sensitive columns, such as a password hash, are cleared from every response.
 - JWT-verified admin CRUD demo (checks signed JWTs only: no login endpoint,
   token issuance, or role checks—add those or see `sphere-layout` before
   production use).
@@ -32,16 +35,44 @@ system.
 
 ## Structure and Ownership
 
-- `proto/**` contains handwritten API and Bun model contracts; the Bun models
-  live in `proto/bunpb/bunpb.proto` (generated as `api/bunpb`).
-- `api/**` and `swagger/**` are generated.
+- `proto/**` contains handwritten API and table contracts; the tables live in
+  `proto/dbpb/dbpb.proto` (generated as `api/dbpb`).
+- `api/**`, `internal/pkg/database/db/**` and `swagger/**` are generated.
 - `internal/service/**` contains handler implementations.
 - `internal/biz/**` contains initialization and business tasks.
-- `internal/pkg/database` owns Bun connection setup.
+- `internal/pkg/database` opens the database; its generated `db` package is the
+  client.
+- `internal/pkg/respond` holds the response wrappers that clear sensitive columns.
 - `cmd/app` composes the application through Silk (Wire-compatible DI).
 
 Read `.sphere/layout.json` and `AGENTS.md` before extending or synchronizing the
 layout. Unclassified paths are project-owned by default.
+
+## Database
+
+A table is a message in `proto/dbpb/dbpb.proto` with the `sphere.protent.table`
+option. `make gen/proto` writes its Go message to `api/dbpb` and the client to
+`internal/pkg/database/db`:
+
+```go
+admins, err := client.Admin.Query().
+	Where(admin.NameContainsFold("bob")).
+	Order(admin.ById()).
+	Limit(20).
+	All(ctx) // []*dbpb.Admin
+```
+
+- `task.DbInit` migrates the database at startup. It adds and changes columns
+  and indexes and drops nothing. SQLite rebuilds a table to change a column, so
+  make a backup before an upgrade.
+- Queries return sensitive columns. Clear them with the generated `Redact`. The
+  generated handlers also do it for every response, through
+  `internal/pkg/respond`; a handler written by hand has to do it itself, and logs
+  are not covered.
+- A `buf.validate` rule on a table message applies to every request that embeds
+  it, updates included. Put the rules of one call on its request message.
+- The generator runs at the `github.com/go-sphere/protent` version in `go.mod`, so it
+  always matches the runtime. After an upgrade run `make gen/all`.
 
 ## Generator Versions and Codegen Baseline
 
@@ -49,6 +80,7 @@ layout. Unclassified paths are project-owned by default.
 protoc plugins, Buf, protoc-gen-go, Swag, Silk (a lightweight alternative to
 Wire), golangci-lint, and sphere-cli.
 Change versions only there; the Makefile and the codegen scripts both read it.
+The one exception is `protoc-gen-protent`, a Go tool of `go.mod`.
 
 Generated `api/**` is not committed, so `codegen.sha256` records the SHA-256
 of every generated `api/**` file as the tracked regression baseline:
@@ -96,100 +128,13 @@ disables the limit.
   sets the header: a client that reaches the server directly otherwise chooses
   the ID that appears in the logs.
 
-## Upgrade Notes
+## Projects Created from sphere-bun-layout
 
-Dependency injection migration:
+This template replaced `sphere-bun-layout`. Its last revision with Bun is
+commit `aba3b18822b8360fec716ec806bb123eb7915ce9` of this repository. Do not
+synchronize a Bun project past that commit: a merge would mix Bun code with the
+code of another ORM.
 
-- Replaced `github.com/google/wire` with [Silk](https://github.com/wireinject/silk)
-  (a lightweight drop-in alternative to Wire): provider sets import
-  `wire "github.com/wireinject/silk"`, `codegen.versions` pins `SILK_VERSION`,
-  and `make gen/wire` runs `silk gen`. Existing `wire.go` / `wire_gen.go` files
-  and `make gen/wire` stay intact.
-
-Changes in the sphere v0.1.0 sync:
-
-- The pinned versions are in `go.mod` and `codegen.versions`. The complete
-  migration notes, including the APIs this template does not use, are at
-  <https://go-sphere.github.io/docs/guides/upgrading/#v010>.
-- Access log entries are Error for a 5xx and Info otherwise, and carry the
-  handler's error as `error`. Alerts on Error-level entries no longer fire for a
-  401 or 404, and do fire for a 500 a handler returned.
-- Shutdown stops each task first and cancels its `Start` context afterwards. A
-  custom task whose `Stop` waits for a `Start` that only watches its context
-  would wait until the shutdown timeout: let `Stop` end `Start` itself, or return
-  without waiting. A task that fails now runs the same shutdown as a signal.
-
-Changes in the sphere v0.0.7 sync:
-
-- Pinned to `sphere` v0.0.7, `httpx` / `httpx/stdx` v0.0.6 and `errors` v0.0.3,
-  and generated `api/**` comes from protoc-gen-sphere v0.0.6, -binding v0.0.6
-  and -errors v0.0.4 (`codegen.versions`; `codegen.sha256` was refreshed).
-  protoc-gen-sphere now fails generation for the constructs it used to drop: a
-  real `oneof` in a JSON body, a `Timestamp`/`Duration`/wrapper as a
-  query/uri/header parameter, a `FORM` field on a body-less method, and nested
-  or missing `body`/`response_body` paths.
-- The process-wide error parser falls back to `httpz.ParseError` instead of
-  `httpx.ParseError`, so the storage sentinels (`ErrNotFound`, `ErrDestExists`,
-  `ErrFileNameInvalid`) render 404/400 instead of 500. A project with its own
-  parser must change the fallback the same way.
-- The request body cap is the engine's `stdx.WithMaxBodySize` now, not a
-  wrapper around the server's handler: a request declaring a larger
-  Content-Length is refused with 413 before its route runs, in-process requests
-  are capped too, and the 413 is rendered by the error parser.
-
-Template changes after the stdx migration:
-
-- `httpsrv.NewServer` registers sphere's standard engine middleware with
-  `stack.Apply` (`server/middleware/stack`): request ID, access log, panic
-  recovery, in that order. Every response now carries `X-Request-ID`, and
-  access and panic log entries carry `request_id`. The ID is generated per
-  request; see `trust_request_id` under HTTP Server Limits. A browser on
-  another origin reads the header only if `UseCORS` also sets
-  `cors.WithExposeHeaders`.
-- The access log no longer records the query string, which can carry tokens and
-  personal data. Remove `logger.WithoutQuery()` in `internal/pkg/httpsrv` to
-  log it again, or name the parameters to keep with `logger.WithQueryKeys`.
-- `internal/pkg/httpsrv` sets read and idle timeouts, a request body cap and
-  trusted proxies from `httpsrv.Options` (see HTTP Server Limits), and
-  `NewServer(name, addr, opts)` takes it as a third argument.
-- `GetAdmin` answers 404 (`ADMIN_ERROR_NOT_FOUND`) for a missing admin instead
-  of 500.
-- The unused `environments` config field is removed; it had no effect, and an
-  existing `config.json` that still carries it keeps loading.
-- `.dockerignore` excludes `go.work` and `go.work.sum`, so a local workspace no
-  longer breaks `docker build`.
-
-This revision is a breaking template change: generated handlers are served by
-the `stdx` (net/http) engine from `httpx` / `httpx/stdx` v0.0.5, pinned together
-with `github.com/go-sphere/sphere` v0.0.6. The Gin adapter is gone.
-
-- Generated `api/**` code and its error envelopes use the `httpz.*` types
-  instead of the former `ginx.*` names.
-- `internal/pkg/httpsrv` exports `NewServer(name, addr) httpx.Engine`, backed by
-  `stdx` over `net/http`, and `UseCORS` registers CORS on that engine.
-- Middleware is registered on the engine rather than a Gin router, so CORS and
-  panic recovery also cover paths no route matched.
-
-A project generated from an earlier revision should merge
-`internal/pkg/httpsrv/**`, `internal/server/*/web.go`, and the regenerated
-`api/**` outputs at its next layout sync, then run `make gen/all` and
-`make check`.
-
-The process timezone is now set explicitly: `cmd/app/main.go` calls
-`boot.InitTimezone(boot.DefaultTimezone)` (`Asia/Shanghai`) before startup and
-exits if the zone cannot be loaded. Newer sphere releases no longer set it from
-a package `init()`, so a project that keeps an older `main.go` runs in the host
-timezone after upgrading sphere. Merge `cmd/app/main.go` (it is `mixed`), then
-pass another IANA zone or delete the call to keep the host default.
-
-The handwritten Bun model contract was renamed from `proto/entpb/entpb.proto`
-(package `entpb`) to `proto/bunpb/bunpb.proto` (package `bunpb`); the old name
-suggested Ent-generated output. This is a breaking template change: generated
-Go moves from `api/entpb` to `api/bunpb`. A project synchronizing this revision
-should move its model messages into `proto/bunpb`, change proto imports to
-`"bunpb/bunpb.proto"` and `entpb.X` references to `bunpb.X`, update Go imports
-of `.../api/entpb` to `.../api/bunpb`, delete the stale `api/entpb`, then run
-`make gen/all` and `make codegen-baseline`.
 ## License
 
 **sphere-orm-layout** is released under the MIT license. [See LICENSE](LICENSE) for details.

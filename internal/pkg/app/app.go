@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/go-sphere/sphere-bun-layout/internal/config"
+	"github.com/go-sphere/sphere-orm-layout/internal/config"
 	"github.com/go-sphere/sphere/core/boot"
 	"github.com/go-sphere/sphere/log"
 	"github.com/go-sphere/sphere/log/zapx"

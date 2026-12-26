@@ -1,7 +1,7 @@
 package biz
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/internal/biz/task"
+	"github.com/go-sphere/sphere-orm-layout/internal/biz/task"
 	wire "github.com/wireinject/silk"
 )
 

@@ -1,16 +1,16 @@
 package api
 
-import "github.com/uptrace/bun"
+import "github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db"
 
-// Service implements the demo AdminService on bun. It performs no
+// Service implements the demo AdminService on protent. It performs no
 // authorization of its own and relies on the server in internal/server/api,
 // which only verifies the JWT signature.
 type Service struct {
-	db *bun.DB
+	db *db.Client
 }
 
-func NewService(db *bun.DB) *Service {
+func NewService(client *db.Client) *Service {
 	return &Service{
-		db: db,
+		db: client,
 	}
 }

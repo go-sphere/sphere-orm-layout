@@ -7,11 +7,12 @@ deps:
     - buf.build/bufbuild/protovalidate
     - buf.build/go-sphere/errors
     - buf.build/go-sphere/binding
+    - buf.build/go-sphere/protent
 lint:
   use:
     - STANDARD
   ignore:
-    - proto/bunpb
+    - proto/dbpb
   rpc_allow_same_request_response: true
 breaking:
   use:

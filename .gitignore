@@ -162,6 +162,7 @@ fabric.properties
 /build/
 /var/
 /api/
+/internal/pkg/database/db/
 /config.json
 /config_gen.json
 go.work.sum

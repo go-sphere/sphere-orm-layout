@@ -1,6 +1,6 @@
 package api
 
-import "github.com/go-sphere/sphere-bun-layout/internal/pkg/httpsrv"
+import "github.com/go-sphere/sphere-orm-layout/internal/pkg/httpsrv"
 
 type HTTPConfig struct {
 	Address string   `json:"address" yaml:"address"`

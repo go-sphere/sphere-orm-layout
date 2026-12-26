@@ -6,11 +6,11 @@
 package main
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/internal/biz/task"
-	"github.com/go-sphere/sphere-bun-layout/internal/config"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/database"
-	api2 "github.com/go-sphere/sphere-bun-layout/internal/server/api"
-	"github.com/go-sphere/sphere-bun-layout/internal/service/api"
+	"github.com/go-sphere/sphere-orm-layout/internal/biz/task"
+	"github.com/go-sphere/sphere-orm-layout/internal/config"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database"
+	api2 "github.com/go-sphere/sphere-orm-layout/internal/server/api"
+	"github.com/go-sphere/sphere-orm-layout/internal/service/api"
 	"github.com/go-sphere/sphere/core/boot"
 )
 
@@ -19,17 +19,13 @@ import (
 func NewApplication(conf *config.Config) (*boot.Application, error) {
 	apiConfig := conf.API
 	databaseConfig := conf.Database
-	db, err := database.NewDbConnection(databaseConfig)
+	client, err := database.NewDatabase(databaseConfig)
 	if err != nil {
 		return nil, err
 	}
-	bunDB, err := database.NewDatabase(db)
-	if err != nil {
-		return nil, err
-	}
-	service := api.NewService(bunDB)
+	service := api.NewService(client)
 	web := api2.NewWebServer(apiConfig, service)
-	dbInit := task.NewDbInit(bunDB)
+	dbInit := task.NewDbInit(client)
 	application := newApplication(web, dbInit)
 	return application, nil
 }

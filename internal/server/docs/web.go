@@ -1,7 +1,7 @@
 package docs
 
 import (
-	"github.com/go-sphere/sphere-bun-layout/swagger/api"
+	"github.com/go-sphere/sphere-orm-layout/swagger/api"
 	"github.com/go-sphere/sphere/server/service/docs"
 )
 

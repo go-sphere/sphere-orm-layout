@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/go-sphere/httpx"
-	apiv1 "github.com/go-sphere/sphere-bun-layout/api/api/v1"
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/httpsrv"
-	"github.com/go-sphere/sphere-bun-layout/internal/service/api"
+	apiv1 "github.com/go-sphere/sphere-orm-layout/api/api/v1"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/httpsrv"
+	"github.com/go-sphere/sphere-orm-layout/internal/service/api"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
 	"github.com/go-sphere/sphere/server/middleware/auth"
 )

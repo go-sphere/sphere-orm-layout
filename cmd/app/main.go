@@ -8,7 +8,7 @@ import (
 	// minimal or scratch containers without system tzdata.
 	// _ "time/tzdata"
 
-	"github.com/go-sphere/sphere-bun-layout/internal/pkg/app"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/app"
 	"github.com/go-sphere/sphere/core/boot"
 )
 

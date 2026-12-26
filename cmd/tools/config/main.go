@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/go-sphere/sphere-bun-layout/internal/config"
+	"github.com/go-sphere/sphere-orm-layout/internal/config"
 	"github.com/spf13/cobra"
 )
 

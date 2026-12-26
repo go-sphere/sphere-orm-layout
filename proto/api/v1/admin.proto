@@ -3,7 +3,7 @@ syntax = "proto3";
 package api.v1;
 
 import "buf/validate/validate.proto";
-import "bunpb/bunpb.proto";
+import "dbpb/dbpb.proto";
 import "google/api/annotations.proto";
 import "sphere/binding/binding.proto";
 import "sphere/errors/errors.proto";
@@ -43,13 +43,13 @@ message ListAdminsRequest {
 }
 
 message ListAdminsResponse {
-  repeated bunpb.Admin admins = 1;
+  repeated dbpb.Admin admins = 1;
   int64 total_size = 2;
   int64 total_page = 3;
 }
 
 message CreateAdminRequest {
-  bunpb.Admin admin = 1 [
+  dbpb.Admin admin = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
       id: "admin_password_min_length"
@@ -65,11 +65,11 @@ message CreateAdminRequest {
 }
 
 message CreateAdminResponse {
-  bunpb.Admin admin = 1;
+  dbpb.Admin admin = 1;
 }
 
 message UpdateAdminRequest {
-  bunpb.Admin admin = 1 [
+  dbpb.Admin admin = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).cel = {
       id: "admin_password_min_length"
@@ -85,7 +85,7 @@ message UpdateAdminRequest {
 }
 
 message UpdateAdminResponse {
-  bunpb.Admin admin = 1;
+  dbpb.Admin admin = 1;
 }
 
 message GetAdminRequest {
@@ -93,7 +93,7 @@ message GetAdminRequest {
 }
 
 message GetAdminResponse {
-  bunpb.Admin admin = 1;
+  dbpb.Admin admin = 1;
 }
 
 message DeleteAdminRequest {

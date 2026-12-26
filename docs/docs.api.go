@@ -1,7 +1,7 @@
 package layout
 
 import (
-	_ "github.com/go-sphere/sphere-bun-layout/api/api/v1"
+	_ "github.com/go-sphere/sphere-orm-layout/api/api/v1"
 )
 
 // DO NOT DELETE THIS FILE

@@ -1,30 +1,36 @@
 package database
 
 import (
-	"database/sql"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
-	"github.com/uptrace/bun/driver/sqliteshim"
+	"github.com/go-sphere/protent/ent/dialect"
+	"github.com/go-sphere/protent/ent/dialect/sql"
+	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database/db"
+	"github.com/go-sphere/sphere/infra/sqlite"
 )
+
+func init() {
+	// The migration needs foreign keys, which this driver turns on.
+	sqlite.Register(dialect.SQLite)
+}
 
 type Config struct {
 	Location string `json:"location" yaml:"location"`
 }
 
-func NewDbConnection(conf Config) (*sql.DB, error) {
+// NewDatabase opens the database. The tables are created by task.DbInit.
+func NewDatabase(conf Config) (*db.Client, error) {
 	if err := ensureSQLiteDir(conf.Location); err != nil {
 		return nil, err
 	}
-	return sql.Open(sqliteshim.ShimName, conf.Location)
-}
-
-func NewDatabase(db *sql.DB) (*bun.DB, error) {
-	return bun.NewDB(db, sqlitedialect.New()), nil
+	drv, err := sql.Open(dialect.SQLite, conf.Location)
+	if err != nil {
+		return nil, err
+	}
+	return db.NewClient(drv), nil
 }
 
 func ensureSQLiteDir(dsn string) error {
