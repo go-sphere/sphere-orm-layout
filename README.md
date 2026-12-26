@@ -190,3 +190,6 @@ should move its model messages into `proto/bunpb`, change proto imports to
 `"bunpb/bunpb.proto"` and `entpb.X` references to `bunpb.X`, update Go imports
 of `.../api/entpb` to `.../api/bunpb`, delete the stale `api/entpb`, then run
 `make gen/all` and `make codegen-baseline`.
+## License
+
+**sphere-orm-layout** is released under the MIT license. [See LICENSE](LICENSE) for details.
