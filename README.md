@@ -33,6 +33,18 @@ During development use `make gen/all`, `make check`, and `make build`. Run
 layout capability; connect the generated image to the project's own delivery
 system.
 
+## Secrets from the Environment
+
+A string in `config.json` can name an environment variable:
+
+```json
+{ "jwt": "${API_JWT}" }
+```
+
+Only `${NAME}` is expanded, and a variable that is not set fails the startup. The
+value is inserted as it is, so a quote or a backslash in it has to be escaped
+for JSON.
+
 ## Structure and Ownership
 
 - `proto/**` contains handwritten API and table contracts; the tables live in

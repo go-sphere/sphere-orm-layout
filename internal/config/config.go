@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-sphere/confstore"
 	"github.com/go-sphere/confstore/codec"
+	"github.com/go-sphere/confstore/provider"
 	"github.com/go-sphere/confstore/provider/file"
 	"github.com/go-sphere/sphere-orm-layout/internal/pkg/database"
 	"github.com/go-sphere/sphere-orm-layout/internal/server/api"
@@ -52,8 +53,10 @@ func NewEmptyConfig() *Config {
 	}
 }
 
+// NewConfig loads the JSON file at path. ${NAME} in it is replaced by the
+// environment variable NAME; one that is not set is an error.
 func NewConfig(path string) (*Config, error) {
-	config, err := confstore.Load[Config](file.New(path), codec.JsonCodec())
+	config, err := confstore.Load[Config](provider.NewExpandEnv(file.New(path)), codec.JsonCodec())
 	if err != nil {
 		return nil, err
 	}
