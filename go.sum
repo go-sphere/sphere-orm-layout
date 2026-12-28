@@ -75,8 +75,8 @@ github.com/go-sphere/errors v0.1.0-rc.1 h1:LH8HUTBJHAoHzZcX8soq6PydWeb2brouSFbTq
 github.com/go-sphere/errors v0.1.0-rc.1/go.mod h1:pTKsyvrxDH8Rpy0r18D4/PodZH3FRoNGyRqA8Z+6ZOQ=
 github.com/go-sphere/httpx v0.1.0-rc.2 h1:vd1Egm8b9WN7i20p9q84cAxzKtBA27UgJIknzM16UvE=
 github.com/go-sphere/httpx v0.1.0-rc.2/go.mod h1:iQQ0Yv05nAr1mmgrbxFnY4c9UP/iD/uhSRbxildrF34=
-github.com/go-sphere/protent v0.1.0-rc.1 h1:/cdG1ZYAsXs+RCW7b12QpK/pnBgWQORF/wUoxXorzuY=
-github.com/go-sphere/protent v0.1.0-rc.1/go.mod h1:UpU3SfemqvaWXRMmCCOucwaY/0/BIlPpZprW8JEF7J4=
+github.com/go-sphere/protent v0.1.0-rc.3 h1:rWVzBIFIYho8SemPmNMFw4PT3CVBOU4F0tw/VWwBaKg=
+github.com/go-sphere/protent v0.1.0-rc.3/go.mod h1:fA8IiYmlgkLm76sa3UJ8eT/BxTF4iY4SnpxMU3vvX/0=
 github.com/go-sphere/sphere v0.1.0-rc.2 h1:Ets5HsXeEU0IBC9ta5gx5LaIgb+d5Wc4wutQ5ZwbN/A=
 github.com/go-sphere/sphere v0.1.0-rc.2/go.mod h1:Xxmm4d6wCGOGFuoIctY16/P92qg1rrwLoosv9AyZt7c=
 github.com/go-test/deep v1.0.3 h1:ZrJSEWsXzPOxaZnFteGEfooLba+ju3FYIbOrS+rQd68=
