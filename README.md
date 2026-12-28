@@ -45,6 +45,16 @@ Only `${NAME}` is expanded, and a variable that is not set fails the startup. Th
 value is inserted as it is, so a quote or a backslash in it has to be escaped
 for JSON.
 
+## Check a Config File
+
+The app ignores a key it does not know, so a misspelled one has no effect and no
+message. This loads the file as the app does, prints the result, secrets
+included, and fails when it finds such a key:
+
+```bash
+go run -tags spheretools ./cmd/tools/config test --config config.json
+```
+
 ## Structure and Ownership
 
 - `proto/**` contains handwritten API and table contracts; the tables live in
