@@ -21,7 +21,9 @@ limiting the example domain to a minimal JWT-verified admin CRUD demo.
   to Wire) dependency injection and Swagger/OpenAPI generation.
 - Docker and multi-architecture build targets. `make build/docker` does everything
   in the container; `make build/docker-prebuilt` copies in a binary cross-compiled
-  on the host, which is much faster but uses the generated code as it is.
+  on the host, which is much faster but uses the generated code as it is. Both build
+  for the architecture of this machine, or for `DOCKER_ARCH`.
+  `make build/multi-docker` pushes, so it needs `DOCKER_IMAGE` with a registry.
 
 ## Workflow
 
@@ -70,7 +72,8 @@ go run -tags spheretools ./cmd/tools/config test --config config.json
 - `cmd/app` composes the application through Silk (Wire-compatible DI).
 
 Read `.sphere/layout.json` and `AGENTS.md` before extending or synchronizing the
-layout. Unclassified paths are project-owned by default.
+layout. Unclassified paths are project-owned by default. What changed in the template
+is at <https://go-sphere.github.io/docs/guides/template-changes/>.
 
 ## Database
 
@@ -151,13 +154,6 @@ disables the limit.
   by the caller instead of generating one. Enable it only behind a gateway that
   sets the header: a client that reaches the server directly otherwise chooses
   the ID that appears in the logs.
-
-## Projects Created from sphere-bun-layout
-
-This template replaced `sphere-bun-layout`. Its last revision with Bun is
-commit `aba3b18822b8360fec716ec806bb123eb7915ce9` of this repository. Do not
-synchronize a Bun project past that commit: a merge would mix Bun code with the
-code of another ORM.
 
 ## License
 
